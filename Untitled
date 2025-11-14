@@ -1,0 +1,279 @@
+########################################
+############### EXP 1 ##################
+########################################
+
+# Initialize Git
+git init
+git add .
+git commit -m "initial commit"
+git remote add origin https://github.com/manojmr23/ABC.git
+git push -u origin main
+
+# If error occurs:
+git branch -m main
+git push -u origin main
+
+# Create feature branch
+git checkout -b feature-branch
+echo "Feature branch update" >> demo.txt
+git add .
+git commit -m "Added demo.txt for pull request test"
+git push origin feature-branch
+
+
+########################################
+############### EXP 2 ##################
+########################################
+
+mkdir docker-demo
+cd docker-demo
+
+# index.html (create manually)
+
+# Dockerfile
+# -------------------
+# FROM nginx
+# COPY index.html /usr/share/nginx/html/index.html
+# -------------------
+
+docker build -t myweb:v1 .
+docker run -d -p 9090:80 myweb:v1
+
+
+########################################
+############### EXP 3 ##################
+########################################
+
+flask-docker-app/
+# app.py
+# -------------------
+# from flask import Flask, render_template_string
+# app = Flask(__name__)
+# @app.route('/')
+# def home():
+#     return render_template_string("<h1>Welcome to the Flask Docker App!</h1>")
+# if __name__ == '__main__':
+#     app.run(host='0.0.0.0', port=5000)
+# -------------------
+
+# requirements.txt
+# Flask==2.2.5
+
+# Dockerfile
+# -------------------
+# FROM python:3.9-slim
+# WORKDIR /app
+# COPY requirements.txt requirements.txt
+# RUN pip install -r requirements.txt
+# COPY . .
+# EXPOSE 5000
+# CMD ["python", "app.py"]
+# -------------------
+
+docker build -t flask-docker-app .
+docker run -p 5000:5000 flask-docker-app
+
+
+########################################
+############### EXP 4 ##################
+########################################
+
+mkdir jenkins-static-site
+cd jenkins-static-site
+
+# docker-compose.yml
+# --------------------------------------------------
+# version: '3.8'
+# services:
+#   jenkins:
+#     image: jenkins/jenkins:lts
+#     container_name: jenkins
+#     restart: unless-stopped
+#     ports:
+#       - "8080:8080"
+#       - "50000:50000"
+#     volumes:
+#       - jenkins_home:/var/jenkins_home
+#       - ./jenkins-config:/usr/share/jenkins/ref
+#       - /var/run/docker.sock:/var/run/docker.sock
+# volumes:
+#   jenkins_home:
+#     driver: local
+# --------------------------------------------------
+
+docker compose up -d
+docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+
+# If error:
+docker compose down
+docker compose up -d
+
+
+########################################
+############### EXP 5 ##################
+########################################
+
+mkdir python-ci-docker-lab
+cd python-ci-docker-lab
+
+# app.py
+# def add(a, b):
+#     return a + b
+# if __name__ == "__main__":
+#     print("Hello from Python CI Lab!")
+#     print("2 + 3 =", add(2, 3))
+
+# tests/test_app.py
+# import sys, os
+# sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+# from app import add
+# def test_add():
+#     assert add(2, 3) == 5
+#     assert add(-1, 1) == 0
+
+# requirements.txt
+# pytest==8.3.2
+
+# Dockerfile
+# FROM python:3.11-slim
+# WORKDIR /app
+# COPY requirements.txt .
+# RUN pip install --no-cache-dir -r requirements.txt
+# COPY . .
+# CMD ["python", "app.py"]
+
+# .gitignore
+# __pycache__/
+# .venv/
+# .pytest_cache/
+# .DS_Store
+# *.pyc
+
+# .github/workflows/ci-dockerhub.yml
+# ---------------------------------------------------------
+# name: ci-dockerhub
+# on:
+#   push: { branches: ["main"], tags: ["*"] }
+#   pull_request: { branches: ["main"] }
+# jobs:
+#   build-test-push:
+#     runs-on: ubuntu-latest
+#     steps:
+#     - uses: actions/checkout@v4
+#     - uses: actions/setup-python@v5
+#       with: { python-version: "3.11" }
+#     - run: |
+#         python -m pip install --upgrade pip
+#         pip install -r requirements.txt
+#     - run: pytest -q
+#     - name: Docker meta
+#       id: meta
+#       uses: docker/metadata-action@v5
+#       with:
+#         images: manojmr232005/python-ci-lab
+#         tags: |
+#           type=raw,value=latest,enable={{is_default_branch}}
+#           type=sha,prefix=sha-,format=short
+#           type=ref,event=tag
+#     - uses: docker/setup-qemu-action@v3
+#     - uses: docker/setup-buildx-action@v3
+#     - uses: docker/login-action@v3
+#       with:
+#         username: ${{ secrets.DOCKERHUB_USERNAME }}
+#         password: ${{ secrets.DOCKERHUB_TOKEN }}
+#     - uses: docker/build-push-action@v6
+#       with:
+#         context: .
+#         push: true
+#         tags: ${{ steps.meta.outputs.tags }}
+#         labels: ${{ steps.meta.outputs.labels }}
+#         platforms: linux/amd64
+# ---------------------------------------------------------
+
+# Test locally
+python app.py
+python -m pytest -q
+docker build -t yourname/python-ci-lab:local .
+docker run --rm yourname/python-ci-lab:local
+
+# Push to GitHub
+git init
+git add .
+git commit -m "init lab"
+git branch -M main
+git remote add origin https://github.com/<your-username>/python-ci-docker-lab.git
+git push -u origin main
+
+git commit --allow-empty -m "retrigger: fix Docker Hub login"
+git push
+
+
+########################################
+########## Kubernetes LAB ##############
+########################################
+
+# Install Docker
+docker --version
+
+# Install kubectl (Windows)
+choco install kubernetes-cli
+kubectl version --client
+
+# Install Minikube
+choco install minikube
+minikube start --driver=docker
+minikube status
+kubectl get nodes
+
+# Step 1: Create Pod
+# nginx-pod.yaml
+# --------------------------
+# apiVersion: v1
+# kind: Pod
+# metadata:
+#   name: nginx-pod
+#   labels:
+#     app: nginx
+# spec:
+#   containers:
+#   - name: nginx
+#     image: nginx:latest
+#     ports:
+#     - containerPort: 80
+# --------------------------
+
+kubectl apply -f nginx-pod.yaml
+kubectl get pods
+kubectl describe pod nginx-pod
+kubectl port-forward pod/nginx-pod 8080:80
+kubectl delete pod nginx-pod
+
+# Step 2: Deployment
+kubectl create deployment my-nginx --image=nginx
+kubectl get deployments
+kubectl get pods -l app=my-nginx
+
+kubectl scale deployment my-nginx --replicas=3
+kubectl get pods
+
+# Rolling update
+kubectl set image deployment/my-nginx nginx=nginx:1.25
+kubectl rollout status deployment/my-nginx
+
+# Rollback
+kubectl rollout undo deployment/my-nginx
+
+# Step 3: Expose Service
+kubectl expose deployment my-nginx --type=NodePort --port=80
+kubectl get svc
+minikube service my-nginx --url
+
+kubectl delete svc my-nginx
+
+# Cleanup
+kubectl delete deployment my-nginx
+kubectl delete all --all -n default
+
+# Minikube shutdown
+minikube stop
+minikube delete
